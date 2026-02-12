@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version:*)",
+      "Bash(claude --version:*)",
+      "Bash(git config:*)"
+    ]
+  }
+}

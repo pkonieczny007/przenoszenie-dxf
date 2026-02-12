@@ -1,0 +1,95 @@
+════════════════════════════════════════════════════════════════
+  INSTRUKCJA OBSŁUGI - PRZENOSZENIE PLIKÓW DXF
+  Dla Agnieszki
+════════════════════════════════════════════════════════════════
+
+📋 CO ROBI TEN SKRYPT?
+----------------------
+Automatycznie przenosi pliki DXF do odpowiednich folderów
+na podstawie wykazu w pliku Excel.
+
+
+🚀 JAK UŻYWAĆ? (KROK PO KROKU)
+--------------------------------
+
+KROK 1: Przygotowanie
+   • Skopiuj plik "przenoszenie_dxf.py" do folderu z plikami DXF
+   • Upewnij się, że w tym folderze są pliki .dxf do przeniesienia
+
+
+KROK 2: Pierwsze uruchomienie (utworzenie wykazu)
+   • Kliknij prawym na "przenoszenie_dxf.py"
+   • Wybierz "Edit with IDLE"
+   • Naciśnij F5 (lub Run → Run Module)
+   • Skrypt utworzy plik "wykaz_przenoszenia.xlsx"
+
+
+KROK 3: Wypełnienie wykazu
+   • Otwórz plik "wykaz_przenoszenia.xlsx" w Excelu
+   • Wypełnij tabelkę:
+
+     ┌──────────┬──────────┐
+     │  nazwa   │  folder  │
+     ├──────────┼──────────┤
+     │  a1      │  ocynki  │
+     │  a2      │  ocynki  │
+     │  b1      │  galwany │
+     └──────────┴──────────┘
+
+   WAŻNE:
+   - W kolumnie "nazwa" wpisz TYLKO nazwę bez .dxf
+   - W kolumnie "folder" wpisz nazwę folderu docelowego
+
+   • Zapisz i zamknij plik Excel
+
+
+KROK 4: Przeniesienie plików
+   • Uruchom ponownie skrypt (F5 w IDLE)
+   • Skrypt automatycznie:
+     ✓ Utworzy foldery jeśli nie istnieją
+     ✓ Przeniesie pliki do odpowiednich folderów
+     ✓ Wyświetli podsumowanie
+
+
+📝 PRZYKŁAD UŻYCIA
+------------------
+
+Masz w folderze:
+  • a1.dxf
+  • a2.dxf
+  • b1.dxf
+  • folder "ocynki" (może istnieć lub nie)
+
+Wypełniasz wykaz:
+  nazwa | folder
+  ------+-------
+  a1    | ocynki
+  a2    | ocynki
+  b1    | galwany
+
+Po uruchomieniu skryptu:
+  ✓ Folder "ocynki" będzie zawierał: a1.dxf, a2.dxf
+  ✓ Folder "galwany" zostanie utworzony z plikiem: b1.dxf
+
+
+⚠️ WAŻNE INFORMACJE
+--------------------
+• Skrypt przenosi pliki (nie kopiuje) - plik znika z głównego folderu
+• Jeśli folder nie istnieje, zostanie automatycznie utworzony
+• Nazwy plików wpisuj BEZ rozszerzenia .dxf
+• Jeśli plik nie istnieje, skrypt wyświetli komunikat o błędzie
+
+
+❓ W RAZIE PROBLEMÓW
+--------------------
+• Upewnij się, że masz zainstalowaną bibliotekę pandas:
+  Otwórz CMD i wpisz: pip install pandas openpyxl
+
+• Sprawdź czy pliki mają rozszerzenie .dxf (nie .DXF)
+
+• Upewnij się że plik Excel jest zamknięty przed uruchomieniem skryptu
+
+
+════════════════════════════════════════════════════════════════
+Powodzenia! 😊
+════════════════════════════════════════════════════════════════
