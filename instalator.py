@@ -1,28 +1,20 @@
 # -*- coding: utf-8 -*-
 """
 Instalator - Przenoszenie plików DXF
-Automatyczna instalacja skryptu z GitHub do folderu 'setup'
+Pobiera najnowszą wersję z GitHub i instaluje do folderu 'setup'
 """
 
 import os
 import sys
 import urllib.request
 import shutil
-from pathlib import Path
+import zipfile
+import tempfile
 
 # Konfiguracja
-GITHUB_USER = "pkonieczny007"  # Zmień na swoją nazwę użytkownika GitHub
-REPO_NAME = "przenoszenie-dxf"
-BRANCH = "main"
+GITHUB_URL = "https://github.com/pkonieczny007/przenoszenie-dxf"
+ZIP_URL = "https://github.com/pkonieczny007/przenoszenie-dxf/archive/refs/heads/master.zip"
 SETUP_FOLDER = "setup"
-
-# Pliki do pobrania z repozytorium
-PLIKI_DO_POBRANIA = [
-    "przenoszenie_dxf.py",
-    "INSTRUKCJA_dla_Agnieszki.txt",
-    "README.md",
-    "requirements.txt"
-]
 
 def wyswietl_naglowek():
     """Wyświetla nagłówek instalatora"""
@@ -30,93 +22,87 @@ def wyswietl_naglowek():
     print("  INSTALATOR - PRZENOSZENIE PLIKÓW DXF")
     print("=" * 70)
     print()
-
-def utworz_folder_setup():
-    """Tworzy folder setup jeśli nie istnieje"""
-    if not os.path.exists(SETUP_FOLDER):
-        os.makedirs(SETUP_FOLDER)
-        print(f"✓ Utworzono folder: {SETUP_FOLDER}")
-    else:
-        print(f"✓ Folder {SETUP_FOLDER} już istnieje")
+    print(f"Pobieranie z: {GITHUB_URL}")
     print()
 
-def pobierz_plik(nazwa_pliku):
-    """
-    Pobiera plik z GitHub
+def pobierz_i_rozpakuj():
+    """Pobiera repozytorium jako ZIP i rozpakowuje"""
+    print("Pobieranie najnowszej wersji z GitHub...")
+    print("-" * 70)
 
-    Args:
-        nazwa_pliku: Nazwa pliku do pobrania
-
-    Returns:
-        True jeśli sukces, False jeśli błąd
-    """
-    url = f"https://raw.githubusercontent.com/{GITHUB_USER}/{REPO_NAME}/{BRANCH}/{nazwa_pliku}"
-    sciezka_docelowa = os.path.join(SETUP_FOLDER, nazwa_pliku)
+    # Utworzenie tymczasowego pliku
+    temp_zip = os.path.join(tempfile.gettempdir(), "przenoszenie-dxf.zip")
 
     try:
-        print(f"Pobieranie: {nazwa_pliku}...", end=" ")
-        urllib.request.urlretrieve(url, sciezka_docelowa)
+        # Pobieranie ZIP
+        print("Pobieranie archiwum ZIP...", end=" ")
+        urllib.request.urlretrieve(ZIP_URL, temp_zip)
         print("✓")
+
+        # Usunięcie starego folderu setup jeśli istnieje
+        if os.path.exists(SETUP_FOLDER):
+            print(f"Usuwanie starego folderu {SETUP_FOLDER}...", end=" ")
+            shutil.rmtree(SETUP_FOLDER)
+            print("✓")
+
+        # Rozpakowywanie
+        print("Rozpakowywanie plików...", end=" ")
+        with zipfile.ZipFile(temp_zip, 'r') as zip_ref:
+            # Wyodrębnij do tymczasowego folderu
+            temp_extract = os.path.join(tempfile.gettempdir(), "przenoszenie-dxf-temp")
+            if os.path.exists(temp_extract):
+                shutil.rmtree(temp_extract)
+            zip_ref.extractall(temp_extract)
+
+            # Znajdź folder z wypakowanymi plikami (GitHub dodaje nazwę folderu)
+            extracted_folder = None
+            for item in os.listdir(temp_extract):
+                item_path = os.path.join(temp_extract, item)
+                if os.path.isdir(item_path):
+                    extracted_folder = item_path
+                    break
+
+            if extracted_folder:
+                # Przenieś do folderu setup
+                shutil.move(extracted_folder, SETUP_FOLDER)
+                # Usuń tymczasowy folder
+                shutil.rmtree(temp_extract)
+        print("✓")
+
+        # Usunięcie tymczasowego ZIP
+        os.remove(temp_zip)
+
+        print("-" * 70)
+        print("✓ Repozytorium pobrane i rozpakowane")
+        print()
         return True
+
     except Exception as e:
-        print(f"✗ Błąd: {e}")
-        return False
-
-def pobierz_wszystkie_pliki():
-    """Pobiera wszystkie pliki z GitHub"""
-    print("Pobieranie plików z GitHub...")
-    print("-" * 70)
-
-    sukces = 0
-    bledy = 0
-
-    for plik in PLIKI_DO_POBRANIA:
-        if pobierz_plik(plik):
-            sukces += 1
-        else:
-            bledy += 1
-
-    print("-" * 70)
-    print(f"Pobrano: {sukces}/{len(PLIKI_DO_POBRANIA)} plików")
-    if bledy > 0:
-        print(f"Błędów: {bledy}")
-    print()
-
-    return bledy == 0
-
-def sprawdz_pip():
-    """Sprawdza czy pip jest dostępny"""
-    try:
-        import subprocess
-        result = subprocess.run(
-            [sys.executable, "-m", "pip", "--version"],
-            capture_output=True,
-            text=True
-        )
-        return result.returncode == 0
-    except:
+        print(f"\n✗ Błąd: {e}")
+        print()
+        print("Możliwe przyczyny:")
+        print("1. Brak połączenia z internetem")
+        print("2. Problem z dostępem do GitHub")
+        print()
+        print(f"Spróbuj otworzyć w przeglądarce: {GITHUB_URL}")
         return False
 
 def instaluj_zaleznosci():
-    """Instaluje wymagane biblioteki Python"""
+    """Instaluje wymagane biblioteki Python (pandas, openpyxl)"""
     print("Instalacja wymaganych bibliotek...")
     print("-" * 70)
-
-    if not sprawdz_pip():
-        print("✗ BŁĄD: pip nie jest dostępny!")
-        print("  Zainstaluj pip lub uruchom instalator w środowisku z pip")
-        return False
 
     requirements_path = os.path.join(SETUP_FOLDER, "requirements.txt")
 
     if not os.path.exists(requirements_path):
-        print("✗ Nie znaleziono pliku requirements.txt")
-        print("  Instalacja bibliotek pominięta")
+        print("⚠ Nie znaleziono pliku requirements.txt")
+        print("  Zainstaluj ręcznie: pip install pandas openpyxl")
+        print()
         return False
 
     try:
         import subprocess
-        print("Instalowanie pandas i openpyxl...")
+        print("Instalowanie: pandas, openpyxl...")
 
         result = subprocess.run(
             [sys.executable, "-m", "pip", "install", "-r", requirements_path],
@@ -126,52 +112,64 @@ def instaluj_zaleznosci():
 
         if result.returncode == 0:
             print("✓ Biblioteki zainstalowane pomyślnie")
+            print()
             return True
         else:
-            print(f"✗ Błąd instalacji: {result.stderr}")
+            print(f"⚠ Problem z instalacją bibliotek")
+            print("  Zainstaluj ręcznie: pip install pandas openpyxl")
+            print()
             return False
 
     except Exception as e:
-        print(f"✗ Błąd: {e}")
+        print(f"⚠ Nie udało się zainstalować bibliotek: {e}")
+        print("  Zainstaluj ręcznie: pip install pandas openpyxl")
+        print()
         return False
 
-def utworz_skrot():
-    """Tworzy skrót do uruchamiania programu"""
+def skopiuj_skrypt_glowny():
+    """Kopiuje przenoszenie_dxf.py do folderu głównego (gdzie jest instalator)"""
+    print("Przygotowanie plików...")
+    print("-" * 70)
+
+    skrypt_zrodlo = os.path.join(SETUP_FOLDER, "przenoszenie_dxf.py")
+    skrypt_cel = "przenoszenie_dxf.py"
+
     try:
-        skrot_path = os.path.join(SETUP_FOLDER, "URUCHOM_TUTAJ.txt")
-        with open(skrot_path, 'w', encoding='utf-8') as f:
-            f.write("═══════════════════════════════════════════════════\n")
-            f.write("  JAK UŻYWAĆ PROGRAMU\n")
-            f.write("═══════════════════════════════════════════════════\n\n")
-            f.write("1. Skopiuj plik 'przenoszenie_dxf.py' do folderu\n")
-            f.write("   z plikami DXF\n\n")
-            f.write("2. Kliknij prawym na 'przenoszenie_dxf.py'\n\n")
-            f.write("3. Wybierz 'Edit with IDLE'\n\n")
-            f.write("4. Naciśnij F5 (Run)\n\n")
-            f.write("5. Postępuj zgodnie z instrukcjami na ekranie\n\n")
-            f.write("Szczegółowa instrukcja w pliku:\n")
-            f.write("INSTRUKCJA_dla_Agnieszki.txt\n\n")
-        print(f"✓ Utworzono plik: {skrot_path}")
+        if os.path.exists(skrypt_zrodlo):
+            # Kopiuj do folderu głównego
+            shutil.copy2(skrypt_zrodlo, skrypt_cel)
+            print(f"✓ Skopiowano 'przenoszenie_dxf.py' do folderu bieżącego")
+        else:
+            print("⚠ Nie znaleziono pliku przenoszenie_dxf.py")
+            return False
+
+        print(f"✓ Dokumentacja i instrukcje w folderze: {SETUP_FOLDER}")
+        print()
         return True
+
     except Exception as e:
-        print(f"⚠ Nie udało się utworzyć pliku pomocy: {e}")
+        print(f"✗ Błąd kopiowania: {e}")
         return False
 
 def wyswietl_podsumowanie():
     """Wyświetla podsumowanie instalacji"""
-    print()
     print("=" * 70)
-    print("  INSTALACJA ZAKOŃCZONA POMYŚLNIE!")
+    print("  INSTALACJA ZAKOŃCZONA!")
     print("=" * 70)
     print()
-    print(f"Pliki zostały zainstalowane w folderze: {os.path.abspath(SETUP_FOLDER)}")
+    print(f"📄 Główny skrypt: {os.path.abspath('przenoszenie_dxf.py')}")
+    print(f"📁 Dokumentacja: {os.path.abspath(SETUP_FOLDER)}")
     print()
-    print("Co dalej?")
+    print("JAK UŻYWAĆ:")
     print("-" * 70)
-    print("1. Otwórz folder 'setup'")
-    print("2. Przeczytaj plik 'URUCHOM_TUTAJ.txt'")
-    print("3. Skopiuj 'przenoszenie_dxf.py' do swojego folderu z plikami DXF")
-    print("4. Uruchom skrypt zgodnie z instrukcją")
+    print("1. Skopiuj 'przenoszenie_dxf.py' do folderu z plikami DXF")
+    print("2. Kliknij dwukrotnie na 'przenoszenie_dxf.py' (lub otwórz w IDLE → F5)")
+    print("3. Postępuj według instrukcji na ekranie")
+    print()
+    print("DOKUMENTACJA:")
+    print("-" * 70)
+    print(f"• Szczegółowa instrukcja: {SETUP_FOLDER}\\INSTRUKCJA_dla_Agnieszki.txt")
+    print(f"• README: {SETUP_FOLDER}\\README.md")
     print()
     print("Powodzenia!")
     print("=" * 70)
@@ -180,32 +178,18 @@ def main():
     """Główna funkcja instalatora"""
     wyswietl_naglowek()
 
-    # Krok 1: Tworzenie folderu
-    utworz_folder_setup()
+    # Krok 1: Pobieranie i rozpakowywanie
+    if not pobierz_i_rozpakuj():
+        input("\nNaciśnij Enter aby zakończyć...")
+        return
 
-    # Krok 2: Pobieranie plików
-    if not pobierz_wszystkie_pliki():
-        print()
-        print("⚠ UWAGA: Niektóre pliki nie zostały pobrane!")
-        print()
-        print("Możliwe przyczyny:")
-        print("1. Brak połączenia z internetem")
-        print("2. Nieprawidłowa nazwa repozytorium GitHub")
-        print("3. Repozytorium jest prywatne")
-        print()
-        print(f"Sprawdź czy repozytorium istnieje:")
-        print(f"https://github.com/{GITHUB_USER}/{REPO_NAME}")
-        print()
-        input("Naciśnij Enter aby zakończyć...")
+    # Krok 2: Kopiowanie głównego skryptu
+    if not skopiuj_skrypt_glowny():
+        input("\nNaciśnij Enter aby zakończyć...")
         return
 
     # Krok 3: Instalacja zależności
-    print()
     instaluj_zaleznosci()
-
-    # Krok 4: Utworzenie pliku pomocy
-    print()
-    utworz_skrot()
 
     # Podsumowanie
     wyswietl_podsumowanie()
